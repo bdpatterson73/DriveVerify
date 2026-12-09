@@ -38,6 +38,9 @@
                         DockPanel.Dock="Right" Click="MaximizeButton_Click" />
                 <Button x:Name="MinimizeButton" Content="&#xE921;" Style="{StaticResource CaptionButton}"
                         DockPanel.Dock="Right" Click="MinimizeButton_Click" />
+                <Button Content="Options" DockPanel.Dock="Right" Click="OptionsButton_Click"
+                        WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,2,8,2"
+                        Padding="10,2" ToolTip="Application options and test history management" />
             </DockPanel>
 
             <Grid x:Name="MainGrid" Grid.Row="1" Margin="16,8,16,16">
@@ -79,9 +82,11 @@
                                Foreground="{StaticResource SubtleForeground}"
                                FontSize="11.5" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding DriveWarning}"
-                               Foreground="#FF9800" FontWeight="SemiBold"
-                               Margin="0,4,0,0"
-                               Visibility="{Binding DriveWarning, Converter={StaticResource StringToVisibilityConverter}}" />
+                                Foreground="#FF9800" FontWeight="SemiBold"
+                                Margin="0,4,0,0"
+                                Visibility="{Binding DriveWarning, Converter={StaticResource StringToVisibilityConverter}}" />
+                    <TextBlock Text="{Binding PreflightText}" Foreground="{StaticResource SubtleForeground}"
+                               FontSize="10.5" TextWrapping="Wrap" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
 
@@ -123,15 +128,23 @@
                                  IsEnabled="{Binding IsNotRunning}" Margin="0,0,0,0" />
                     </Grid>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                         <Button Content="📄 Open Report"
                                 Command="{Binding OpenReportCommand}"
                                 Margin="0,0,8,0"
                                 ToolTip="Open the HTML test report" />
+                        <Button Content="⬇ Issues CSV"
+                                Command="{Binding ExportIssuesCommand}"
+                                Margin="0,0,8,0"
+                                ToolTip="Export the current run's issue offsets as CSV" />
+                        <Button Content="Copy Failures"
+                                Command="{Binding CopyFailureOffsetsCommand}"
+                                Margin="0,0,8,0"
+                                ToolTip="Copy all failing block offsets" />
                         <Button Content="🗑 Clean Up"
                                 Command="{Binding CleanUpCommand}"
                                 Margin="0,0,8,0"
-                                ToolTip="Delete all test files from the drive" />
+                                ToolTip="Delete DriveVerify test files and recovery metadata" />
                         <Button Content="▶ Start Test"
                                 Command="{Binding StartTestCommand}"
                                 Width="110" Margin="0,0,8,0"
@@ -139,7 +152,7 @@
                         <Button Content="✖ Cancel"
                                 Command="{Binding CancelCommand}"
                                 Width="90" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
         </Grid>
@@ -233,9 +246,9 @@
                 <!-- Header -->
                 <DockPanel Grid.Row="0" Margin="0,0,0,8">
                     <TextBlock Text="Heatmap" Style="{StaticResource SectionHeader}" Margin="0" DockPanel.Dock="Left" />
-                    <TextBlock x:Name="HeatmapHintText" Text="Double-click to expand"
-                               FontSize="10.5" Foreground="{StaticResource SubtleForeground}"
-                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock x:Name="HeatmapHintText" Text="Click a red region for details; double-click to expand"
+                                FontSize="10.5" Foreground="{StaticResource SubtleForeground}"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </DockPanel>
 
                 <!-- Heatmap (will expand to fill) -->
@@ -284,6 +297,29 @@
         <Border Grid.Row="4" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="Log" Style="{StaticResource SectionHeader}" />
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <DockPanel>
+                        <TextBlock Text="Recent test history" Foreground="{StaticResource SubtleForeground}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox ItemsSource="{Binding HistoryEntries}"
+                                  SelectedItem="{Binding SelectedHistoryEntry}"
+                                  IsEnabled="{Binding IsNotRunning}" MinWidth="250">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding HistoryDisplay}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </DockPanel>
+                    <TextBlock Text="{Binding HistoryComparisonText}" Foreground="{StaticResource SubtleForeground}"
+                               FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding RecoveryStatusText}" Foreground="#FFB300"
+                               FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <Button Content="Resume Verification"
+                            Command="{Binding ResumeVerificationCommand}"
+                            HorizontalAlignment="Left" Margin="0,5,0,0"
+                            ToolTip="Continue verification from test data left by an interrupted verification" />
+                </StackPanel>
                 <ListBox ItemsSource="{Binding LogEntries}"
                          Background="Transparent" BorderThickness="0"
                          Foreground="{StaticResource SubtleForeground}"

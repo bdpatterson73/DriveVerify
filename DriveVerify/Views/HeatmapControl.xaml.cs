@@ -26,6 +26,27 @@ public partial class HeatmapControl : UserControl
     public HeatmapControl()
     {
         InitializeComponent();
+        HeatmapImage.MouseLeftButtonDown += HeatmapImage_MouseLeftButtonDown;
+    }
+
+    public event Action<int>? BadRegionSelected;
+
+    private void HeatmapImage_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (RegionStatuses is not { Length: > 0 } statuses || HeatmapImage.ActualWidth <= 0 || HeatmapImage.ActualHeight <= 0)
+            return;
+
+        var point = e.GetPosition(HeatmapImage);
+        int columns = Math.Min(statuses.Length, 128);
+        int rows = (statuses.Length + columns - 1) / columns;
+        int column = Math.Clamp((int)(point.X / HeatmapImage.ActualWidth * columns), 0, columns - 1);
+        int row = Math.Clamp((int)(point.Y / HeatmapImage.ActualHeight * rows), 0, rows - 1);
+        int index = row * columns + column;
+        if (index < statuses.Length && statuses[index] == RegionStatus.Bad)
+        {
+            BadRegionSelected?.Invoke(index);
+            e.Handled = true;
+        }
     }
 
     private static void OnRegionStatusesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

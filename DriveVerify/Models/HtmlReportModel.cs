@@ -14,6 +14,8 @@ public class HtmlReportModel
     public bool IsRemovable { get; set; }
     public TestMode Mode { get; set; }
     public long ConfiguredTestSize { get; set; }
+    public int TotalBlocks { get; set; }
+    public int VerifiedBlocks { get; set; }
     public int BlockSizeBytes { get; set; }
     public int VerifyThreadCount { get; set; }
     public long ActualBytesWritten { get; set; }

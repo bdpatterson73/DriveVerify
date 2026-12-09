@@ -21,8 +21,9 @@ DriveVerify is a **storage verification utility** designed to combat the growing
 
 ### 🔍 Comprehensive Testing
 - **Full Capacity Mode**: Tests the entire available space on the drive
-- **Quick Sampling Mode**: Rapid testing of representative data regions for faster verification
+- **Quick Sampling Mode**: Rapid screening of representative data regions for faster feedback. The app reports the sampled block count and never presents a sample pass as proof of full-drive capacity.
 - **Configurable Block Sizes**: Adjust block size (1-128 MB) to optimize for different drive types
+- **Preflight Estimate**: See the destination folder, approximate space use, sample coverage, and a duration estimate based on prior results for that drive
 
 ### 📊 Real-Time Visualization
 - **Live Heatmap**: Color-coded visualization showing tested regions (green=good, red=failed)
@@ -30,7 +31,10 @@ DriveVerify is a **storage verification utility** designed to combat the growing
 - **Detailed Statistics**: Write/read speeds, bytes verified, and issue counts
 
 ### 📝 Detailed Reporting
-- **HTML Reports**: Beautiful, shareable HTML reports with full test results
+- **HTML Reports**: Shareable reports with full test results and explicit coverage qualifications
+- **CSV Issue Export**: Export failing block offsets and issue details, or copy offsets to the clipboard
+- **Test History**: Keep the most recent 50 runs locally (under `%LOCALAPPDATA%\\DriveVerify`) and compare throughput and coverage. Use **Options > Clear Test History** to permanently remove saved history without deleting reports, logs, or recovery data. History clearing is disabled while a test is running.
+- **Interrupted Verification Recovery**: Resume verification from retained test data after an interrupted verification without rewriting the drive
 - **Verdict System**: Clear pass/fail verdicts including:
   - ✅ **Verified**: Drive passed all tests
   - ⚠️ **Suspect**: Some issues detected
@@ -134,8 +138,11 @@ DriveVerify/
    - Adjust block size (recommended: 4-8 MB for USB drives)
    - Set verification thread count
 3. **Start Test**: Click "Start Test" and wait for completion
-4. **Review Results**: Check the verdict and review the HTML report
-5. **Clean Up**: Use "Clean Up Test Files" to remove test data
+4. **Review Results**: Check the verdict and coverage, click failed heatmap regions for details, and review the HTML report
+5. **Export or Compare**: Export issue offsets as CSV and compare the run with saved local history
+6. **Clean Up**: Use "Clean Up Test Files" to remove retained test data
+
+Quick Sampling is only a screening test: untested blocks remain unverified. If verification is interrupted, reconnect/select the same drive and use **Resume Verification** when offered; an interrupted write must be rerun.
 
 > ⚠️ **Warning**: Testing will write data to the selected drive. Ensure you have a backup of any important data first!
 

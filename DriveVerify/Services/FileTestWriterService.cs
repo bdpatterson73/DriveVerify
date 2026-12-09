@@ -45,6 +45,8 @@ public class FileTestWriterService
         long lastReportTicks = 0;
 
         Directory.CreateDirectory(plan.TestFolderPath);
+        foreach (string previousTestFile in Directory.GetFiles(plan.TestFolderPath, "testdata_*.dat"))
+            File.Delete(previousTestFile);
 
         int totalBlocks = plan.ComputeTotalBlocks();
         long fileSizeLimit = GetFileSizeLimit(plan.TargetDrive.FileSystem);
@@ -57,6 +59,9 @@ public class FileTestWriterService
         try
         {
             int[] blockIndices = GetBlockIndices(plan, totalBlocks);
+            long totalBytesToWrite = plan.Mode == TestMode.QuickSampling
+                ? (long)blockIndices.Length * plan.BlockSizeBytes
+                : plan.TestSizeBytes;
             int maxPayloadLength = plan.BlockSizeBytes - TestBlockHeader.SerializedSize;
             byte[] blockBuffer = new byte[plan.BlockSizeBytes];
             var driveInfo = new DriveInfo(Path.GetPathRoot(plan.TestFolderPath)!);
@@ -148,6 +153,7 @@ public class FileTestWriterService
                 }
                 currentFileSize += blockTotalSize;
                 totalBytesWritten += blockTotalSize;
+                result.BlockCount++;
 
                 if (liveRegionMap != null && blockIndex >= 0 && blockIndex < liveRegionMap.Length)
                     liveRegionMap[blockIndex] = RegionStatus.Good;
@@ -172,7 +178,7 @@ public class FileTestWriterService
                         FileIndex = fileIndex,
                         BlockIndex = blockIndex,
                         BytesWritten = totalBytesWritten,
-                        TotalBytes = plan.TestSizeBytes,
+                        TotalBytes = totalBytesToWrite,
                         SpeedBytesPerSec = speed,
                         Elapsed = stopwatch.Elapsed,
                         EstimatedRemaining = eta,
@@ -210,10 +216,6 @@ public class FileTestWriterService
         result.ElapsedTime = stopwatch.Elapsed;
         result.AverageSpeedBytesPerSec = stopwatch.Elapsed.TotalSeconds > 0
             ? totalBytesWritten / stopwatch.Elapsed.TotalSeconds : 0;
-        result.BlockCount = plan.Mode == TestMode.QuickSampling
-            ? GetSampleCount(totalBlocks)
-            : totalBlocks;
-
         return result;
     }
 
@@ -228,7 +230,7 @@ public class FileTestWriterService
         }
 
         // Quick Sampling: evenly-spaced blocks
-        int sampleCount = GetSampleCount(totalBlocks);
+        int sampleCount = plan.ComputeBlocksToWrite();
         int[] samples = new int[sampleCount];
         double step = totalBlocks > 1 ? (double)(totalBlocks - 1) / (sampleCount - 1) : 0;
 
@@ -238,11 +240,6 @@ public class FileTestWriterService
         }
 
         return samples;
-    }
-
-    private static int GetSampleCount(int totalBlocks)
-    {
-        return Math.Max(10, Math.Min(totalBlocks, (int)Math.Sqrt(totalBlocks) * 4));
     }
 
     private static bool IsDiskFull(IOException ex)

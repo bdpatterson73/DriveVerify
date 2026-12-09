@@ -49,6 +49,10 @@ public static class HtmlReportService
         sb.AppendLine($"<tr><td>Mode</td><td>{model.Mode}</td></tr>");
         sb.AppendLine($"<tr><td>Block Size</td><td>{SizeFormatter.Format(model.BlockSizeBytes)}</td></tr>");
         sb.AppendLine($"<tr><td>Configured Test Size</td><td>{SizeFormatter.Format(model.ConfiguredTestSize)}</td></tr>");
+        sb.AppendLine($"<tr><td>Planned Blocks</td><td>{model.TotalBlocks:N0}</td></tr>");
+        sb.AppendLine($"<tr><td>Verified Blocks</td><td>{model.VerifiedBlocks:N0} ({(model.TotalBlocks > 0 ? (double)model.VerifiedBlocks / model.TotalBlocks * 100 : 0):F1}%)</td></tr>");
+        if (model.Mode == TestMode.QuickSampling)
+            sb.AppendLine("<tr><td>Coverage note</td><td>Quick sample only; untested areas are not verified and this is not a full-capacity result.</td></tr>");
         sb.AppendLine($"<tr><td>Verify Threads</td><td>{model.VerifyThreadCount}</td></tr>");
         sb.AppendLine($"<tr><td>Session ID</td><td>{model.SessionId}</td></tr>");
         sb.AppendLine("</table>");
@@ -80,21 +84,32 @@ public static class HtmlReportService
             Verdict.Cancelled => "&#x2014;",
             _ => "&#x2717;"
         };
+        string verdictText = model.Mode == TestMode.QuickSampling
+            ? $"{(model.Verdict == Verdict.Verified ? "SAMPLE PASSED" : model.Verdict.ToString())} — {model.VerifiedBlocks:N0} OF {model.TotalBlocks:N0} BLOCKS CHECKED"
+            : model.Verdict.ToString();
         sb.AppendLine($"<div class=\"verdict {verdictClass}\">");
-        sb.AppendLine($"<span class=\"verdict-icon\">{verdictIcon}</span> {model.Verdict}");
+        sb.AppendLine($"<span class=\"verdict-icon\">{verdictIcon}</span> {Encode(verdictText)}");
         sb.AppendLine("</div>");
 
         // Capacity Analysis
         sb.AppendLine("<div class=\"card\">");
-        sb.AppendLine("<h2>Capacity Analysis</h2>");
+        sb.AppendLine($"<h2>{(model.Mode == TestMode.QuickSampling ? "Sample Analysis" : "Capacity Analysis")}</h2>");
         sb.AppendLine("<table>");
         if (model.FirstFailureOffset.HasValue)
             sb.AppendLine($"<tr><td>First Failure Offset</td><td>{SizeFormatter.Format(model.FirstFailureOffset.Value)}</td></tr>");
         else
             sb.AppendLine("<tr><td>First Failure Offset</td><td>None</td></tr>");
-        sb.AppendLine($"<tr><td>Verified Good Capacity</td><td>{SizeFormatter.Format(model.VerifiedGoodBytes)}</td></tr>");
-        double pct = model.TotalSize > 0 ? (double)model.VerifiedGoodBytes / model.TotalSize * 100 : 0;
-        sb.AppendLine($"<tr><td>Real vs. Reported</td><td>{pct:F1}%</td></tr>");
+        if (model.Mode == TestMode.QuickSampling)
+        {
+            sb.AppendLine($"<tr><td>Good sampled data (not verified capacity)</td><td>{SizeFormatter.Format(model.VerifiedGoodBytes)}</td></tr>");
+            sb.AppendLine($"<tr><td>Sample coverage</td><td>{model.VerifiedBlocks:N0} of {model.TotalBlocks:N0} blocks</td></tr>");
+        }
+        else
+        {
+            sb.AppendLine($"<tr><td>Verified Good Capacity</td><td>{SizeFormatter.Format(model.VerifiedGoodBytes)}</td></tr>");
+            double pct = model.TotalSize > 0 ? (double)model.VerifiedGoodBytes / model.TotalSize * 100 : 0;
+            sb.AppendLine($"<tr><td>Real vs. Reported</td><td>{pct:F1}%</td></tr>");
+        }
         sb.AppendLine("</table>");
         sb.AppendLine("</div>");
 

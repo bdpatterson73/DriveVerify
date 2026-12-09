@@ -1,0 +1,24 @@
+<Window x:Class="DriveVerify.Views.OptionsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DriveVerify Options" Width="500" SizeToContent="Height"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Background="{StaticResource WindowBackground}">
+    <StackPanel Margin="20">
+        <TextBlock Text="Options" Style="{StaticResource SectionHeader}" FontSize="20" />
+        <Border Style="{StaticResource CardBorder}" Margin="0,8,0,16">
+            <StackPanel>
+                <TextBlock Text="Test History" Style="{StaticResource SectionHeader}" />
+                <TextBlock Text="Clear saved test history and comparisons from this computer. Reports, logs, test files, and recovery information are kept. Future tests will be recorded normally."
+                           TextWrapping="Wrap" />
+                <TextBlock Text="History cannot be cleared while a test is running."
+                           Foreground="{StaticResource SubtleForeground}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <Button Content="Clear Test History..." Command="{Binding ClearHistoryCommand}"
+                        HorizontalAlignment="Left" Margin="0,12,0,0" />
+                <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"
+                           Foreground="{StaticResource SubtleForeground}" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+        <Button Content="Close" IsCancel="True" HorizontalAlignment="Right" MinWidth="85" />
+    </StackPanel>
+</Window>

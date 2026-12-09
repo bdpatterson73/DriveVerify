@@ -22,6 +22,7 @@ public class VerifyProgress
 public class VerifyPhaseResult
 {
     public long TotalBytesVerified { get; set; }
+    public int BlocksVerified { get; set; }
     public TimeSpan ElapsedTime { get; set; }
     public double AverageSpeedBytesPerSec { get; set; }
     public List<VerificationIssue> Issues { get; set; } = [];
@@ -40,12 +41,15 @@ public class FileTestVerifierService
         RegionStatus[]? liveRegionMap = null)
     {
         var issues = new ConcurrentBag<VerificationIssue>();
+        var verifiedBlockIndices = new ConcurrentDictionary<int, byte>();
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         long lastReportTicks = 0;
 
         int totalBlocks = plan.ComputeTotalBlocks();
         var regionMap = new RegionStatus[totalBlocks];
-        Array.Fill(regionMap, RegionStatus.Good); // Assume good from write phase
+        Array.Fill(regionMap, RegionStatus.Untested);
+        if (liveRegionMap is not null)
+            Array.Fill(liveRegionMap, RegionStatus.Untested);
 
         // Enumerate test files in order
         var testFiles = Directory.GetFiles(plan.TestFolderPath, "testdata_*.dat")
@@ -119,6 +123,8 @@ public class FileTestVerifierService
                     }
 
                     int regionIndex = header.BlockIndex;
+                    if (regionIndex >= 0 && regionIndex < regionMap.Length)
+                        verifiedBlockIndices.TryAdd(regionIndex, 0);
                     bool blockFailed = false;
 
                     // Update region to verifying (UI polls the live map on a timer)
@@ -167,7 +173,11 @@ public class FileTestVerifierService
                         });
                         blockFailed = true;
                         if (regionIndex >= 0 && regionIndex < regionMap.Length)
+                        {
                             regionMap[regionIndex] = RegionStatus.Bad;
+                            if (liveRegionMap != null && regionIndex < liveRegionMap.Length)
+                                liveRegionMap[regionIndex] = RegionStatus.Bad;
+                        }
 
                         ReportVerifyProgress(progress, stopwatch, header.BlockIndex, totalBytesVerified,
                             totalBytesInFiles, issues.Count, regionIndex, blockFailed);
@@ -279,6 +289,7 @@ public class FileTestVerifierService
         return new VerifyPhaseResult
         {
             TotalBytesVerified = Interlocked.Read(ref totalBytesVerified),
+            BlocksVerified = verifiedBlockIndices.Count,
             ElapsedTime = stopwatch.Elapsed,
             AverageSpeedBytesPerSec = stopwatch.Elapsed.TotalSeconds > 0
                 ? Interlocked.Read(ref totalBytesVerified) / stopwatch.Elapsed.TotalSeconds : 0,

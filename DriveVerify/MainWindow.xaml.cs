@@ -15,7 +15,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = new MainViewModel();
+        var viewModel = new MainViewModel();
+        DataContext = viewModel;
+        HeatmapView.BadRegionSelected += viewModel.ShowBadRegionDetails;
 
         // Auto-scroll log to bottom
         if (LogListBox.Items is INotifyCollectionChanged collection)
@@ -26,6 +28,16 @@ public partial class MainWindow : Window
                     LogListBox.ScrollIntoView(LogListBox.Items[^1]);
             };
         }
+    }
+
+    private void OptionsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var options = new Views.OptionsWindow
+        {
+            Owner = this,
+            DataContext = DataContext
+        };
+        options.ShowDialog();
     }
 
     private void MinimizeButton_Click(object sender, RoutedEventArgs e)
@@ -67,7 +79,7 @@ public partial class MainWindow : Window
 
             // Remove the fixed height and let it fill the Grid row
             HeatmapView.Height = double.NaN;
-            HeatmapHintText.Text = "Double-click to collapse";
+            HeatmapHintText.Text = "Click a red region for details; double-click to collapse";
         }
         else
         {
