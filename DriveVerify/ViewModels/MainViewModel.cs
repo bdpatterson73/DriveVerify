@@ -74,11 +74,33 @@ public class MainViewModel : INotifyPropertyChanged
             if (_selectedDrive != value)
             {
                 _selectedDrive = value;
+                RefreshSelectedDriveInfo();
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(DriveInfoText));
                 OnPropertyChanged(nameof(DriveWarning));
                 StartTestCommand.RaiseCanExecuteChanged();
             }
+        }
+    }
+
+    private void RefreshSelectedDriveInfo()
+    {
+        if (_selectedDrive is not { } d || d.TotalSize > 0)
+            return;
+
+        // The drive reported 0 bytes when enumerated (not ready yet) — re-read now.
+        try
+        {
+            var info = new DriveInfo(d.DriveLetter);
+            d.VolumeLabel = info.VolumeLabel;
+            d.FileSystem = info.DriveFormat;
+            d.TotalSize = info.TotalSize;
+            d.FreeSpace = info.AvailableFreeSpace;
+            d.IsReady = true;
+        }
+        catch
+        {
+            // Still not ready; leave values as-is.
         }
     }
 

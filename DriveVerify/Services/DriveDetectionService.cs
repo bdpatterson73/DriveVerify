@@ -28,12 +28,20 @@ public static class DriveDetectionService
                     IsReady = driveInfo.IsReady
                 };
 
-                if (driveInfo.IsReady)
+                // Try to read volume info even if IsReady was momentarily false
+                // (large USB drives can take a moment to spin up / mount).
+                try
                 {
                     item.VolumeLabel = driveInfo.VolumeLabel;
                     item.FileSystem = driveInfo.DriveFormat;
                     item.TotalSize = driveInfo.TotalSize;
                     item.FreeSpace = driveInfo.AvailableFreeSpace;
+                    item.IsReady = true;
+                }
+                catch (IOException)
+                {
+                    // Volume info unavailable right now; sizes stay 0 and can be
+                    // refreshed later when the drive is selected.
                 }
 
                 drives.Add(item);
